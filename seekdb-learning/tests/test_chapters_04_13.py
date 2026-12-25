@@ -28,12 +28,24 @@ class AdvancedChaptersTests(unittest.TestCase):
             with connection.cursor() as cursor:
                 lab04_hnsw.create_vector_table(cursor, "adv_hnsw", dim=16, ef_search=64)
                 lab04_hnsw.insert_vectors(cursor, "adv_hnsw", vectors)
-                recalls = []
-                for query in queries:
-                    truth = lab04_hnsw.python_topk(vectors, query, k)
-                    approx = lab04_hnsw.approx_topk(cursor, "adv_hnsw", query, k)
-                    recalls.append(lab04_hnsw.recall_at_k(approx, truth, k))
-                self.assertGreaterEqual(sum(recalls) / len(recalls), 0.8)
+
+                # The session variable is the knob that actually changes recall.
+                lab04_hnsw.set_session_ef_search(cursor, 1)
+                recall_low, _ = lab04_hnsw.measure_approx(cursor, "adv_hnsw", vectors, queries, k)
+                lab04_hnsw.set_session_ef_search(cursor, 200)
+                recall_high, _ = lab04_hnsw.measure_approx(cursor, "adv_hnsw", vectors, queries, k)
+                self.assertLess(recall_low, recall_high)
+                self.assertGreaterEqual(recall_high, 0.9)
+
+                # Index-level ef_search is stored in the DDL but must not change results.
+                lab04_hnsw.create_vector_table(cursor, "adv_hnsw_ef1", dim=16, ef_search=1)
+                lab04_hnsw.insert_vectors(cursor, "adv_hnsw_ef1", vectors)
+                lab04_hnsw.set_session_ef_search(cursor, 64)
+                _, ids_default = lab04_hnsw.measure_approx(cursor, "adv_hnsw", vectors, queries, k)
+                _, ids_index_ef1 = lab04_hnsw.measure_approx(
+                    cursor, "adv_hnsw_ef1", vectors, queries, k
+                )
+                self.assertEqual(ids_default, ids_index_ef1)
 
                 approx_plan = lab04_hnsw.explain_lines(
                     cursor,
