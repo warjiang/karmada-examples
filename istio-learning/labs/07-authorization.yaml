@@ -1,0 +1,21 @@
+apiVersion: security.istio.io/v1
+kind: PeerAuthentication
+metadata: {name: echo-strict, namespace: mesh-lab}
+spec:
+  selector:
+    matchLabels: {app: echo}
+  mtls: {mode: STRICT}
+---
+apiVersion: security.istio.io/v1
+kind: AuthorizationPolicy
+metadata: {name: echo-allow-client, namespace: mesh-lab}
+spec:
+  selector:
+    matchLabels: {app: echo}
+  action: ALLOW
+  rules:
+    - from:
+        - source:
+            principals: ["cluster.local/ns/mesh-lab/sa/client"]
+      to:
+        - operation: {methods: ["GET"]}

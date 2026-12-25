@@ -1,0 +1,10 @@
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata: {name: echo, namespace: mesh-lab}
+spec:
+  hosts: [echo.mesh-lab.svc.cluster.local]
+  http:
+    - timeout: 0.100s
+      retries: {attempts: 0}
+      route:
+        - destination: {host: echo.mesh-lab.svc.cluster.local, subset: v1}

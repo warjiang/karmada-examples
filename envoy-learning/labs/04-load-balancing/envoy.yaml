@@ -1,0 +1,87 @@
+# Read alongside lessons/ and docs/concepts.md.
+# Host 127.0.0.1:18080 -> container :10000; admin 127.0.0.1:19000 -> :9901.
+# Edit this file directly; start/test never regenerate your changes.
+node:
+  id: "envoy-learning"
+  cluster: "local-lab"
+admin:
+  address:
+    socket_address:
+      address: "0.0.0.0"
+      port_value: 9901
+static_resources:
+  listeners:
+    -
+      name: "http_listener"
+      address:
+        socket_address:
+          address: "0.0.0.0"
+          port_value: 10000
+      filter_chains:
+        -
+          filters:
+            -
+              name: "envoy.filters.network.http_connection_manager"
+              typed_config:
+                "@type": "type.googleapis.com/envoy.extensions.filters.network.http_connection_manager.v3.HttpConnectionManager"
+                stat_prefix: "ingress_http"
+                route_config:
+                  name: "local_route"
+                  virtual_hosts:
+                    -
+                      name: "default"
+                      domains:
+                        - "*"
+                      routes:
+                        -
+                          match:
+                            prefix: "/"
+                          route:
+                            cluster: "orders"
+                access_log:
+                  -
+                    name: "envoy.access_loggers.stdout"
+                    typed_config:
+                      "@type": "type.googleapis.com/envoy.extensions.access_loggers.stream.v3.StdoutAccessLog"
+                      log_format:
+                        json_format:
+                          method: "%REQ(:METHOD)%"
+                          path: "%REQ(:PATH)%"
+                          code: "%RESPONSE_CODE%"
+                          flags: "%RESPONSE_FLAGS%"
+                          details: "%RESPONSE_CODE_DETAILS%"
+                          upstream: "%UPSTREAM_HOST%"
+                          cluster: "%UPSTREAM_CLUSTER%"
+                          duration_ms: "%DURATION%"
+                          request_id: "%REQ(X-REQUEST-ID)%"
+                http_filters:
+                  -
+                    name: "envoy.filters.http.router"
+                    typed_config:
+                      "@type": "type.googleapis.com/envoy.extensions.filters.http.router.v3.Router"
+  clusters:
+    -
+      name: "orders"
+      type: "STRICT_DNS"
+      connect_timeout: "1s"
+      lb_policy: "ROUND_ROBIN"
+      load_assignment:
+        cluster_name: "orders"
+        endpoints:
+          -
+            lb_endpoints:
+              -
+                endpoint:
+                  address:
+                    socket_address:
+                      address: "orders-a"
+                      port_value: 8080
+              -
+                endpoint:
+                  address:
+                    socket_address:
+                      address: "orders-b"
+                      port_value: 8080
+      common_lb_config:
+        healthy_panic_threshold:
+          value: 0

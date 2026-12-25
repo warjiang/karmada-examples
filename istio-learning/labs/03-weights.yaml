@@ -1,0 +1,11 @@
+apiVersion: networking.istio.io/v1
+kind: VirtualService
+metadata: {name: echo, namespace: mesh-lab}
+spec:
+  hosts: [echo.mesh-lab.svc.cluster.local]
+  http:
+    - route:
+        - destination: {host: echo.mesh-lab.svc.cluster.local, subset: v1}
+          weight: 80
+        - destination: {host: echo.mesh-lab.svc.cluster.local, subset: v2}
+          weight: 20
