@@ -46,6 +46,8 @@
 
 建索引参数（type / m / ef_construction / ef_search / sync_mode）：
 
+哪个旋钮真正改变了召回率（索引级 ef_search 还是会话变量 ob_hnsw_ef_search）：
+
 精确查询与近似查询的 EXPLAIN 差异：
 
 Recall@K 与耗时观察：

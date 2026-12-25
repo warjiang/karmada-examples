@@ -77,6 +77,7 @@ SELECT 1、空结果、错误维度。
 - 在全新目录重建环境后重跑：13 个实验脚本退出码均为 0，并连跑两遍逐行比对输出；`.venv/bin/python -m unittest discover -s tests -v` 23 项全部通过。
 - `lab09_visibility` 原先 50 行向量完全相同，距离并列导致 Top-3 命中 id 每次不同；已改为互不相同向量（`[1.0, i*0.01, 0.0, 0.0]`），Top-3 稳定为 `[1, 2, 3]`。
 - `lab11_benchmark` 的延迟与内存数值每次运行会变（示例：exact p50≈1.9ms、Recall 1.0；HNSW p50≈0.8ms、Recall@10 0.9633）；Recall 与执行计划标志稳定。
+- `lab04_hnsw` 原先用两张表、不同索引级 `ef_search` 做参数对比，实测两者结果完全相同：索引级 `ef_search` 会写进 DDL 但不改变检索结果。已改为单表 + `SET SESSION ob_hnsw_ef_search = 1 / 8 / 64 / 200` 驱动对比（Recall@10 依次为 0.5667 / 0.5667 / 0.9633 / 0.9967），并新增断言：两组会话设置下召回率严格递增、索引级 `ef_search` 不同的两张表返回的 Top-K id 列表完全相同。讲义与测试已同步，23 项测试仍全部通过。
 
 ## 运行与记录边界
 

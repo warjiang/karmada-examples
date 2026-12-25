@@ -78,4 +78,5 @@ https://docs.seekdb.ai/seekdb/zh-CN/ai-rerank/
 - 全文分词器 `SPACE`、`BENG`、`NGRAM`、`IK` 可用；本机 V1.4.1 构建指定 `PARSER JIEBA` 会报 `Function JIEBA is not defined`，因此实验使用 `SPACE` / `NGRAM` / `IK`。
 - `DBMS_HYBRID_SEARCH.SEARCH` / `GET_SQL`、`FORK TABLE` / `FORK DATABASE`、`DIFF TABLE` / `MERGE TABLE`、`CALL dbms_index_manager.refresh()`、`oceanbase.V$OB_VECTOR_MEMORY`、`oceanbase.DBA_OB_CHANGE_STREAM_REFRESH_STAT` 均在上述版本实测可用。
 - 第 07 章为避免依赖外部模型与凭据，使用离线确定性 Embedding 替身（`seekdb_course/embedding.py`）验证切片、写入、检索和引用流程；未调用 `AI_EMBED` / `AI_RERANK`，不声称真实模型语义质量。
+- 索引级 `ef_search`：V1.4.1 文档（hnsw-index）把它列为建索引参数，默认 64；本机实测它会写进 DDL（`SHOW CREATE TABLE` 可见 `EF_SEARCH = 1`）但**不改变检索结果**——`ef_search=1` 与 `200` 的两张表在同一会话设置下 Top-K id 完全相同。真正生效的是会话变量 `ob_hnsw_ef_search`（默认 64，设为 `0` 报 1231）：2000×64 维、30 条查询下 Recall@10 依次为 0.5667 / 0.5667 / 0.9633 / 0.9967（ef = 1 / 8 / 64 / 200）。`/*+ SET_VAR(ob_hnsw_ef_search=N) */` 未改变召回率，未能复现文档描述的查询级参数。换版本或换索引类型需重新实测。
 
