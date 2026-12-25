@@ -1,0 +1,16 @@
+.venv/
+.cache/
+.data/
+build/
+__pycache__/
+*.pyc
+.DS_Store
+.pytest_cache/
+.env
+.env.*
+*.pem
+*.key
+*.log
+*.log.*
+.local/
+WORKBOOK.local.md

@@ -14,3 +14,10 @@ it still work-in-progress, and more detailed-documents still should be added.
 版本固定以便复现，不代表最新版本或生产推荐。
 这两套学习资料只保留公开教材与历史验证摘要，不包含本机环境快照、凭据、工具缓存或上游源码克隆。
 源码获取、资料校验与发布边界见 [学习资料维护说明](LEARNING.md)。
+
+## seekdb 学习资料
+
+- [seekdb 学习实验室](seekdb-learning/README.md): a 14-chapter learning roadmap,
+  introductory SQL, transaction and exact-vector-search labs, real-engine tests,
+  and a gradual C++ introduction. Chapters 00–03 and the C++ bridge are available;
+  chapters 04–13 are planned.
