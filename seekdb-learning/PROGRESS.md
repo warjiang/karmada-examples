@@ -2,10 +2,10 @@
 
 ## 已交付的课程内容
 
-- 已准备：14 章路线、00～03 章讲义、C++ 入门与绑定层导读。
-- 已创建：三组 Python 实验、真实数据库测试、独立 C++ 距离示例。
+- 已准备：14 章路线、00～03 章讲义、04～13 章实验与测试、C++ 入门与绑定层导读。
+- 已创建：13 组 Python 实验（`lab01`～`lab13`）、23 项自动化测试、独立 C++ 距离示例。
 - 固定依赖：pylibseekdb 1.4.1.post2、PyMySQL 1.2.4；使用 `uv.lock` 重建环境。
-- 未实现：04～13 的完整实验和对应性能/功能结论。
+- 第 07 章使用离线确定性 Embedding 替身验证流程，不依赖外部模型或 API Key。
 - 个人学习进度请另行填写练习记录；实验预先验证通过不代表读者已经学完。
 
 ## 最初验证：2026-12-04
@@ -55,6 +55,28 @@ SELECT 1、空结果、错误维度。
 真实引擎实验在允许本地子进程和 Unix socket 的环境完成。
 上述测试耗时包含实例生命周期，不能作为查询性能指标。
 公开记录仅保留脱敏结论，不附原始运行日志。
+
+## 04～13 章实现与验证：2026-12-25
+
+验证环境：Linux x86_64，Python 3.12.16，`pylibseekdb==1.4.1.post2`、`PyMySQL==1.2.4`，引擎 `5.7.25-OceanBase seekdb-v1.4.1.0`。
+
+- `lab04_hnsw`：HNSW 索引 + `APPROXIMATE` 走 `VECTOR INDEX SCAN`，精确查询走 `TABLE FULL SCAN`；2000 条 64 维数据、30 条查询下 `Recall@10=0.9633`；过滤条件不泄漏其他用户/归档记录。
+- `lab05_fulltext`：SPACE 不切分连续中文、IK/NGRAM 可命中中文；同义词（取消/撤销）不命中；`TEXT RETRIEVAL SCAN` 确认全文索引生效。本机构建不支持 `PARSER JIEBA`，实验使用 SPACE/NGRAM/IK。
+- `lab06_hybrid`：`DBMS_HYBRID_SEARCH.SEARCH` / `GET_SQL` 可用；RRF 权重变化改变分数；标量过滤需同时放进 `query.bool.filter` 与 `knn.filter`，否则另一分支可能返回不符合过滤条件的行。
+- `lab07_rag`：离线确定性 Embedding 替身跑通切片→写入→检索→引用；维度不匹配报错。仅验证流程，不代表真实模型语义效果。
+- `lab08_memory`：归属/项目/过期过滤、重复写入去重、更新、归档、删除均通过断言。
+- `lab09_visibility`：异步索引写入后立即近似查询可能为空，`CALL dbms_index_manager.refresh()` 后可查到；未提交数据对其他连接不可见，提交后可见；删除后近似搜索不再返回。
+- `lab10_branching`：Fork Table 隔离、DIFF 冲突/独有行、MERGE THEIRS/OURS、FAIL 报错并回滚、Fork Database 快照隔离均通过。
+- `lab11_benchmark`：固定数据/参数输出 P50/P95/P99、Recall@K、向量内存；本次示例 exact p50≈1.94ms（Recall 1.0），HNSW p50≈0.83ms（Recall 0.9633），仅代表本机本次配置。
+- `lab12_source_reading`：`BUILD-INFO.json` 的 bindings/seekdb commit 与 `SOURCES.md` 一致；确认当前路径为 pylibseekdb 管生命周期 + PyMySQL 执行 SQL。
+- `lab13_capstone`：小项目 ingest/search/update/forget、跨用户隔离、维度报错回归通过。
+- 全量测试：`.venv/bin/python -m unittest discover -s tests -v` → 23 项全部通过（约 7.5s）。
+
+### 复核与修正（2026-12-25）
+
+- 在全新目录重建环境后重跑：13 个实验脚本退出码均为 0，并连跑两遍逐行比对输出；`.venv/bin/python -m unittest discover -s tests -v` 23 项全部通过。
+- `lab09_visibility` 原先 50 行向量完全相同，距离并列导致 Top-3 命中 id 每次不同；已改为互不相同向量（`[1.0, i*0.01, 0.0, 0.0]`），Top-3 稳定为 `[1, 2, 3]`。
+- `lab11_benchmark` 的延迟与内存数值每次运行会变（示例：exact p50≈1.9ms、Recall 1.0；HNSW p50≈0.8ms、Recall@10 0.9633）；Recall 与执行计划标志稳定。
 
 ## 运行与记录边界
 

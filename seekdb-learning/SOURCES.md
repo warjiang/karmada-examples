@@ -53,3 +53,29 @@ https://github.com/oceanbase/pyseekdb
 
 后续章节涉及异步向量索引、分支合并、实验特性时，会重新查对应版本再写测试。
 目前没有声称那些章节已经验证。
+
+## 4. 04～13 章实验依据（2026-12-25）
+
+04～13 章实验与测试实现时，核对了 docs.seekdb.ai 的 V1.4.1 中文文档（页面顶部标注「版本：V1.4.1」），主要入口：
+
+```text
+https://docs.seekdb.ai/seekdb/zh-CN/vector-index-overview/
+https://docs.seekdb.ai/seekdb/zh-CN/hnsw-index/
+https://docs.seekdb.ai/seekdb/zh-CN/vector-similarity-search/
+https://docs.seekdb.ai/seekdb/zh-CN/full-text-search/
+https://docs.seekdb.ai/seekdb/zh-CN/hybrid-search/
+https://docs.seekdb.ai/seekdb/zh-CN/fork-database-overview/
+https://docs.seekdb.ai/seekdb/zh-CN/fork-table-overview/
+https://docs.seekdb.ai/seekdb/zh-CN/diff-and-merge-table-overview/
+https://docs.seekdb.ai/seekdb/zh-CN/dbms-index-manager-refresh/
+https://docs.seekdb.ai/seekdb/zh-CN/vector-index-memory-management/
+https://docs.seekdb.ai/seekdb/zh-CN/ai-embed-function/
+https://docs.seekdb.ai/seekdb/zh-CN/ai-rerank/
+```
+
+实测记录（Linux x86_64、本仓库锁文件依赖）：
+
+- 全文分词器 `SPACE`、`BENG`、`NGRAM`、`IK` 可用；本机 V1.4.1 构建指定 `PARSER JIEBA` 会报 `Function JIEBA is not defined`，因此实验使用 `SPACE` / `NGRAM` / `IK`。
+- `DBMS_HYBRID_SEARCH.SEARCH` / `GET_SQL`、`FORK TABLE` / `FORK DATABASE`、`DIFF TABLE` / `MERGE TABLE`、`CALL dbms_index_manager.refresh()`、`oceanbase.V$OB_VECTOR_MEMORY`、`oceanbase.DBA_OB_CHANGE_STREAM_REFRESH_STAT` 均在上述版本实测可用。
+- 第 07 章为避免依赖外部模型与凭据，使用离线确定性 Embedding 替身（`seekdb_course/embedding.py`）验证切片、写入、检索和引用流程；未调用 `AI_EMBED` / `AI_RERANK`，不声称真实模型语义质量。
+
