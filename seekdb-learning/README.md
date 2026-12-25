@@ -5,6 +5,7 @@
 
 课程最初验证于 2026-12-04，使用 Python 3.12.9、`pylibseekdb==1.4.1.post2`；
 完整依赖和校验值见 `uv.lock`，复验记录见 [PROGRESS.md](PROGRESS.md)。
+2026-12-25 在 Linux x86_64 上复验，并补齐了 04～13 章的实验与测试。
 这是隔离的课程目录，不修改全局 Python，也不随仓库分发已有虚拟环境或数据库。
 
 ## 先从这里读
@@ -13,14 +14,18 @@
 2. [01：环境与第一条 SQL](chapters/01-first-query.md) — 30～45 分钟，今天只做这一章也可以。
 3. [完整课程路线](ROADMAP.md) — 14 章，按实验结果推进，不赶进度。
 
-已准备的后续内容：
+已准备的内容：
 
 - [02：关系数据与事务](chapters/02-transactions.md)
 - [03：先算对，再搜快——精确向量检索](chapters/03-exact-vectors.md)
+- 04～13 章讲义：[04 HNSW/ANN](chapters/04-hnsw.md)、[05 全文检索](chapters/05-full-text.md)、[06 混合检索](chapters/06-hybrid-search.md)、[07 真实 Embedding 与 RAG](chapters/07-rag.md)、[08 Agent 记忆](chapters/08-agent-memory.md)、[09 可见性与并发](chapters/09-visibility.md)、[10 数据分支](chapters/10-branching.md)、[11 执行计划与基准](chapters/11-benchmark.md)、[12 关键源码导读](chapters/12-source-reading.md)、[13 小项目与选型](chapters/13-capstone.md)
+- 04～13 章实验代码：`seekdb_course/lab04_hnsw.py` ～ `seekdb_course/lab13_capstone.py`，测试：`tests/test_chapters_04_13.py`
 - [C++ 小桥：从向量距离走到真实绑定层](chapters/cpp-bridge.md)
 - [练习记录](WORKBOOK.md)、[进度与验证状态](PROGRESS.md)、[资料和版本证据](SOURCES.md)
 
-04～13 章目前是路线设计，尚未实现成完整实验；不会把计划写成已经测试过的功能。
+第 00 章是地图，无单独实验；01～13 章均有可运行实验与对应测试。
+第 07 章使用离线确定性 Embedding 替身验证流程，不代表真实语义模型效果；
+接入真实模型时保持同样的 `embed(text)` 接口即可。
 
 ## 环境准备与运行
 
@@ -28,8 +33,10 @@
 
 - 安装 `uv`；课程通过 `.python-version` 选择 Python 3.12。
   缺少匹配解释器时，`uv` 可能需要联网下载。
-- 已验证环境为 macOS / Apple Silicon；其他系统与架构尚未在本课程验证。
+- 已验证环境为 macOS / Apple Silicon 与 Linux x86_64；其他系统与架构尚未在本课程验证。
   安装失败时先核对固定版本是否提供适配平台的 wheel，不要直接升级依赖。
+  如果 `files.pythonhosted.org` 很慢，锁文件里是绝对 URL，加镜像索引不会改道；
+  可从国内 PyPI 镜像下载同名 wheel，核对 SHA256 与 `uv.lock` 一致后离线安装。
 - 只有 C++ 旁路实验需要支持 C++17 的编译器；Python 实验不需要编译数据库引擎。
 
 从 `karmada-examples` 仓库根目录执行（之后的命令都在 `seekdb-learning/` 内）：
@@ -52,6 +59,16 @@ uv sync --frozen --cache-dir .cache/uv
 ```bash
 .venv/bin/python -m seekdb_course.lab02_transactions
 .venv/bin/python -m seekdb_course.lab03_exact_vectors
+.venv/bin/python -m seekdb_course.lab04_hnsw
+.venv/bin/python -m seekdb_course.lab05_fulltext
+.venv/bin/python -m seekdb_course.lab06_hybrid
+.venv/bin/python -m seekdb_course.lab07_rag
+.venv/bin/python -m seekdb_course.lab08_memory
+.venv/bin/python -m seekdb_course.lab09_visibility
+.venv/bin/python -m seekdb_course.lab10_branching
+.venv/bin/python -m seekdb_course.lab11_benchmark
+.venv/bin/python -m seekdb_course.lab12_source_reading
+.venv/bin/python -m seekdb_course.lab13_capstone
 .venv/bin/python -m unittest discover -s tests -v
 ```
 
@@ -90,8 +107,12 @@ clang++ -std=c++17 -Wall -Wextra -Werror cpp/01_distance.cpp -o build/01_distanc
 ## 测试究竟证明什么
 
 测试覆盖真实数据库中的 SQL、中文往返、主键、事务、正常重启后的持久化、
-精确距离与排序、显式用户过滤和归档过滤、SQL 参数转义与错误维度。
-它不证明并发隔离级别、崩溃恢复、HNSW 召回率、生产权限安全或大规模性能。
+精确距离与排序、显式用户过滤和归档过滤、SQL 参数转义与错误维度，
+以及 HNSW 近似搜索与 Recall@K、全文分词器差异、混合检索与 RRF、切片与检索流程、
+记忆生命周期、异步索引可见性与提交隔离、Fork/DIFF/MERGE、基准报告结构、
+固定版本证据和小项目回归。
+它不证明完整隔离级别矩阵、崩溃恢复、生产权限安全或大规模性能；
+第 07 章使用确定性替身 Embedding，不证明真实模型的语义质量。
 
 特别注意：`WHERE owner = %s` 是应用显式过滤，不是数据库自动强制的行级权限。
 漏写过滤仍有数据泄露风险，后续章节会单独讨论应用边界。
