@@ -16,9 +16,13 @@ bash lab.sh status
 bash lab.sh test 01
 ```
 
-准备脚本仅针对本次 Mac ARM64；下载固定版本官方文件并验证固定 SHA256，
+准备脚本支持 macOS ARM64 与 Linux x86_64；下载固定版本官方文件并验证固定 SHA256，
 不运行远程 `curl | sh`，不改 shell 配置。需要 Python 3.12+（安全 tar 解包接口）。
-其他平台请从官方 release 选对应二进制和校验和，别运行 ARM64 Mac 文件。
+GitHub 较慢时可设置 `GITHUB_PROXY`（如 `https://gh-proxy.com/`）前缀下载。
+其他平台请从官方 release 选对应二进制和校验和，别运行不匹配的架构文件。
+
+`kind.yaml` 让节点 containerd 优先通过 Docker Hub 镜像站拉取镜像（上游作为回退）；
+直连 docker.io 正常的环境可以删掉 `containerdConfigPatches`。
 
 `start` 使用 `kind.yaml` 创建 `istio-learning-lab`，安装 Istio minimal profile，
 部署两个 echo 版本与三个客户端。minimal profile 没有 ingress gateway。
