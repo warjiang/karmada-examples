@@ -28,3 +28,7 @@ node_modules
 **/.venv
 journal_*
 volumes
+
+# Optional upstream source checkouts for the learning materials.
+/envoy-source-v1.36.4/
+/istio-source-1.32.1/

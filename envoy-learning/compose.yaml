@@ -1,0 +1,73 @@
+name: envoy-learning-lab
+
+x-backend: &backend
+  image: ${PYTHON_IMAGE}
+  init: true
+  command: ["python", "-u", "/app/server.py"]
+  volumes:
+    - ./backend/server.py:/app/server.py:ro
+  read_only: true
+  tmpfs:
+    - /tmp
+  mem_limit: 96m
+  healthcheck:
+    test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://localhost:8080/health', timeout=2)"]
+    interval: 2s
+    timeout: 3s
+    retries: 15
+
+services:
+  users:
+    <<: *backend
+    environment:
+      INSTANCE: users-1
+      VERSION: v1
+  orders-a:
+    <<: *backend
+    environment:
+      INSTANCE: orders-a
+      VERSION: v1
+  orders-b:
+    <<: *backend
+    environment:
+      INSTANCE: orders-b
+      VERSION: v1
+  orders-v2:
+    <<: *backend
+    environment:
+      INSTANCE: orders-v2
+      VERSION: v2
+  envoy:
+    image: ${ENVOY_IMAGE}
+    command: ["-c", "/etc/envoy/envoy.yaml", "--concurrency", "1", "--log-level", "warning"]
+    ports:
+      - "127.0.0.1:${PROXY_PORT:-18080}:10000"
+      - "127.0.0.1:${ADMIN_PORT:-19000}:9901"
+    volumes:
+      - ${LAB_CONFIG:-./labs/01-basics/envoy.yaml}:/etc/envoy/envoy.yaml:ro
+      - ./.runtime:/runtime:ro
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 256m
+    depends_on:
+      users:
+        condition: service_healthy
+      orders-a:
+        condition: service_healthy
+      orders-b:
+        condition: service_healthy
+      orders-v2:
+        condition: service_healthy
+  tester:
+    image: ${PYTHON_IMAGE}
+    profiles: ["tools"]
+    entrypoint: ["python", "-u", "/work/tests/test_lab.py"]
+    volumes:
+      - ./tests:/work/tests:ro
+      - ./.runtime:/runtime
+      - ./results:/results
+    read_only: true
+    tmpfs:
+      - /tmp
+    mem_limit: 128m
